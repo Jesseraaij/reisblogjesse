@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fijne feestdagen! | Jesse Raaijmakers</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at top, #1b314c 0%, #0d192b 70%, #070e18 100%);
+            font-family: 'Nunito', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: #fff;
+            position: relative;
+            padding: 20px;
+        }
+
+        /* --- SNEEUWVLOKKEN --- */
+        .snow-container {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .snowflake {
+            position: absolute;
+            top: -10px;
+            color: rgba(255, 255, 255, 0.8);
+            user-select: none;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(105vh) rotate(360deg);
+            }
+        }
+
+        /* --- INSTRUCTIE TEKST --- */
+        .hint {
+            position: relative;
+            z-index: 10;
+            margin-bottom: 35px;
+            font-size: 1rem;
+            color: #f3e5ab;
+            letter-spacing: 0.5px;
+            text-align: center;
+            animation: pulse 2s ease-in-out infinite;
+            transition: opacity 0.5s ease;
+        }
+
+        .hint.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.65; transform: translateY(0); }
+            50% { opacity: 1; transform: translateY(-4px); }
+        }
+
+        /* --- ENVELOP SCENE --- */
+        .scene {
+            position: relative;
+            z-index: 10;
+            width: 300px;
+            height: 200px;
+            perspective: 1200px;
+            cursor: pointer;
+            transition: transform 0.6s ease, opacity 0.6s ease;
+        }
+
+        .scene.card-open {
+            pointer-events: none;
+        }
+
+        .envelope {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: #8b1e24;
+            border-radius: 6px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+            transition: transform 0.7s ease, opacity 0.7s ease;
+        }
+
+        /* Achterkant / binnenkant */
+        .envelope-back {
+            position: absolute;
+            inset: 0;
+            background: #6f151b;
+            border-radius: 6px;
+            z-index: 1;
+        }
+
+        /* Voorste driehoeken (links, rechts, onder) */
+        .envelope-front {
+            position: absolute;
+            inset: 0;
+            z-index: 4;
+            pointer-events: none;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .envelope-front::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-left: 150px solid #a1252c;
+            border-right: 150px solid #962127;
+            border-bottom: 105px solid #b02a31;
+            border-top: 95px solid transparent;
+        }
+
+        /* Bovenste flap */
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-left: 150px solid transparent;
+            border-right: 150px solid transparent;
+            border-top: 112px solid #c03239;
+            transform-origin: top center;
+            transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 5;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.25));
+        }
+
+        /* Gouden lakzegel */
+        .wax-seal {
+            position: absolute;
+            top: 86px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #f6d365, #c9971c 75%, #8a640b);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4), inset 0 0 6px rgba(255,255,255,0.4);
+            z-index: 6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+
+        /* Kaartje dat eerst verstopt in de envelop zit */
+        .envelope-card-preview {
+            position: absolute;
+            left: 15px;
+            right: 15px;
+            bottom: 10px;
+            height: 175px;
+            background: #fdf8ee;
+            border-radius: 6px;
+            z-index: 2;
+            border: 2px solid #d4af37;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #8b1e24;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.4s;
+        }
+
+        .envelope-card-preview span {
+            font-family: 'Great Vibes', cursive;
+            font-size: 1.7rem;
+        }
+
+        /* --- ENVELOP OPEN STATUS --- */
+        .scene.is-open .wax-seal {
+            opacity: 0;
+            transform: translateX(-50%) scale(0.5);
+        }
+
+        .scene.is-open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 1;
+        }
+
+        .scene.is-open .envelope-card-preview {
+            transform: translateY(-130px);
+            z-index: 6;
+        }
+
+        .scene.fade-out {
+            opacity: 0;
+            transform: scale(0.85) translateY(60px);
+            pointer-events: none;
+        }
+
+        /* --- DE OPENGEVOUWEN KERSTKAART OVERLAY --- */
+        .card-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.6s ease;
+        }
+
+        .card-modal.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* 3D Vouwkaart container */
+        .book-wrapper {
+            perspective: 1800px;
+            width: 100%;
+            max-width: 340px;
+            height: 440px;
+            position: relative;
+        }
+
+        .card-book {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+            transform: scale(0.85) translateY(40px);
+        }
+
+        .card-modal.visible .card-book {
+            transform: scale(1) translateY(0);
+        }
+
+        /* De binnenkant van de kaart */
+        .card-inside {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(145deg, #fffdf9 0%, #f7efe1 100%);
+            border-radius: 12px;
+            border: 3px solid #d4af37;
+            box-shadow: 0 22px 50px rgba(0,0,0,0.6), inset 0 0 0 8px rgba(139, 30, 36, 0.08);
+            padding: 36px 26px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #2c1e1e;
+            backface-visibility: hidden;
+        }
+
+        .card-inside .ornament {
+            font-size: 2.2rem;
+            margin-bottom: 12px;
+        }
+
+        .card-inside h1 {
+            font-family: 'Great Vibes', cursive;
+            font-size: 2.55rem;
+            line-height: 1.2;
+            color: #8b1e24;
+            margin-bottom: 18px;
+        }
+
+        .card-inside .divider-line {
+            width: 80px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #d4af37, transparent);
+            margin-bottom: 18px;
+        }
+
+        .card-inside p {
+            font-size: 1.05rem;
+            line-height: 1.6;
+            color: #4a3a3a;
+            margin-bottom: 24px;
+        }
+
+        .card-inside .signature {
+            font-family: 'Great Vibes', cursive;
+            font-size: 2rem;
+            color: #1f4d3a;
+        }
+
+        /* De voorkant die openklapt */
+        .card-cover {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(145deg, #9e232a 0%, #701419 100%);
+            border-radius: 12px;
+            border: 3px solid #d4af37;
+            transform-origin: left center;
+            transition: transform 1.1s cubic-bezier(0.35, 0.05, 0.25, 1) 0.25s;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            text-align: center;
+            color: #f6e2a5;
+            box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+            z-index: 3;
+        }
+
+        .card-cover .cover-icon {
+            font-size: 3.4rem;
+            margin-bottom: 15px;
+        }
+
+        .card-cover h2 {
+            font-family: 'Great Vibes', cursive;
+            font-size: 2.6rem;
+            color: #f6e2a5;
+        }
+
+        .card-modal.unfolded .card-cover {
+            transform: rotateY(-170deg);
+        }
+
+        /* Knop om opnieuw af te spelen */
+        .replay-btn {
+            margin-top: 24px;
+            padding: 10px 22px;
+            background: rgba(255, 255, 255, 0.12);
+            color: #f6e2a5;
+            border: 1px solid rgba(246, 226, 165, 0.45);
+            border-radius: 999px;
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.25s ease, transform 0.2s ease;
+        }
+
+        .replay-btn:hover {
+            background: rgba(255, 255, 255, 0.22);
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 380px) {
+            .scene {
+                transform: scale(0.9);
+            }
+            .book-wrapper {
+                height: 410px;
+            }
+            .card-inside h1 {
+                font-size: 2.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="snow-container" id="snowContainer"></div>
+
+    <div class="hint" id="hintText">✨ Tik op de envelop om je kerstkaart te openen ✨</div>
+
+    <!-- De Envelop -->
+    <div class="scene" id="envelopeScene" onclick="openCard()">
+        <div class="envelope">
+            <div class="envelope-back"></div>
+            <div class="envelope-card-preview">
+                <span>Voor jou</span>
+                <div style="font-size: 1.4rem; margin-top: 4px;">🎄</div>
+            </div>
+            <div class="envelope-front"></div>
+            <div class="envelope-flap"></div>
+            <div class="wax-seal">⭐</div>
+        </div>
+    </div>
+
+    <!-- De Opengevouwen Kerstkaart -->
+    <div class="card-modal" id="cardModal">
+        <div class="book-wrapper">
+            <div class="card-book">
+                <!-- Binnenkant -->
+                <div class="card-inside">
+                    <div class="ornament">🎄✨</div>
+                    <h1>Fijne feestdagen<br>en een gelukkig 2027!</h1>
+                    <div class="divider-line"></div>
+                    <p>Ik wens je hele warme, gezellige dagen en een mooi, gezond en succesvol nieuw jaar toe.</p>
+                    <div class="signature">— Jesse</div>
+                </div>
+
+                <!-- Voorkant (klapt open) -->
+                <div class="card-cover">
+                    <div class="cover-icon">🎁</div>
+                    <h2>Voor jou</h2>
+                </div>
+            </div>
+        </div>
+
+        <button class="replay-btn" onclick="resetCard()">↺ Envelop opnieuw openen</button>
+    </div>
+
+    <script>
+        // Maak vallende sneeuwvlokjes
+        const snowContainer = document.getElementById('snowContainer');
+        const flakes = ['❄', '❅', '•'];
+        for (let i = 0; i < 40; i++) {
+            const flake = document.createElement('div');
+            flake.className = 'snowflake';
+            flake.textContent = flakes[Math.floor(Math.random() * flakes.length)];
+            flake.style.left = Math.random() * 100 + 'vw';
+            flake.style.fontSize = (Math.random() * 12 + 8) + 'px';
+            flake.style.opacity = Math.random() * 0.65 + 0.25;
+            flake.style.animationDuration = (Math.random() * 7 + 6) + 's';
+            flake.style.animationDelay = (Math.random() * 8) + 's';
+            snowContainer.appendChild(flake);
+        }
+
+        let isOpening = false;
+
+        function openCard() {
+            if (isOpening) return;
+            isOpening = true;
+
+            const scene = document.getElementById('envelopeScene');
+            const hint = document.getElementById('hintText');
+            const modal = document.getElementById('cardModal');
+
+            hint.classList.add('hidden');
+            scene.classList.add('is-open');
+
+            // Nadat de kaart uit de envelop schuift, laat de envelop vervagen en toon de kaart
+            setTimeout(() => {
+                scene.classList.add('fade-out');
+                modal.classList.add('visible');
+
+                // Klap de voorkant van de kerstkaart open
+                setTimeout(() => {
+                    modal.classList.add('unfolded');
+                }, 450);
+            }, 1250);
+        }
+
+        function resetCard() {
+            const scene = document.getElementById('envelopeScene');
+            const hint = document.getElementById('hintText');
+            const modal = document.getElementById('cardModal');
+
+            modal.classList.remove('unfolded');
+            setTimeout(() => {
+                modal.classList.remove('visible');
+                scene.classList.remove('fade-out', 'is-open');
+                hint.classList.remove('hidden');
+                isOpening = false;
+            }, 400);
+        }
+    </script>
+
+</body>
+</html>

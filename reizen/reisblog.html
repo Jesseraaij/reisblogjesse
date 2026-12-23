@@ -169,18 +169,17 @@
     <button class="menu-knop" onclick="toggleMenu()">☰ Menu</button>
 
     <div class="sidebar" id="mijnMenu">
-        <a href="index.html">🏠 Mijn Socials</a>
-        <a href="overmij.html">👤 Over Mij</a>
-        <a href="reisblog.html" class="active">🌍 Mijn Reisblog</a>
+        <a href="../index.html">🏠 Mijn Socials</a>
+        <a href="../overmij.html">👤 Over Mij</a>
+        <a href="index.html" class="active">🌍 Mijn Reisblog</a>
         
-        <!-- Sub-menu items (Chronologische volgorde) -->
-        <a href="amerika.html" class="sidebar-sub">🇺🇸 West-Amerika (2023)</a>
-        <a href="malta.html" class="sidebar-sub">🇲🇹 Malta (2026)</a>
+        <!-- Hier worden de reizen automatisch ingezet via het script hieronder -->
+        <div id="sidebar-reizen-container"></div>
         
         <div class="divider"></div>
         
         <a href="https://www.polarsteps.com/JesseRaaijmakers" target="_blank" rel="noopener noreferrer">
-            <img src="afbeeldingen/polarsteps.png" alt="Polarsteps" class="menu-icoon">
+            <img src="../afbeeldingen/polarsteps.png" alt="Polarsteps" class="menu-icoon">
             Polarsteps Tracker
         </a>
     </div>
@@ -189,29 +188,59 @@
         <h1>Mijn Reizen</h1>
         <p class="intro">Welkom op mijn reisblog! Hier houd ik de foto's en verhalen bij van mijn reizen. Klik hieronder op een reis om de galerij te openen.</p>
 
-        <!-- Het grid waar alle reistegels in staan (Amerika eerst, dan Malta) -->
-        <div class="reis-grid">
-            <!-- West-Amerika Tegel -->
-            <a href="amerika.html" class="reis-tegel">
-                <img src="afbeeldingen/reisblog/amerika/usaflag.png" alt="Vlag van Verenigde Staten">
-                <div class="reis-tegel-tekst">
-                    <h2>West-Amerika 2023</h2>
-                    <p>Een onvergetelijke rondreis door het westen van de Verenigde Staten.</p>
-                </div>
-            </a>
-
-            <!-- Malta Tegel -->
-            <a href="malta.html" class="reis-tegel">
-                <img src="afbeeldingen/maltavlag.png" alt="Vlag van Malta">
-                <div class="reis-tegel-tekst">
-                    <h2>Malta 2026</h2>
-                    <p>Mijn reis naar de Middellandse Zee.</p>
-                </div>
-            </a>
-        </div>
+        <!-- Het grid waar de tegels automatisch in worden geplaatst -->
+        <div class="reis-grid" id="reis-grid"></div>
     </div>
 
     <script>
+        // ==========================================
+        // HIER BEHEER JE VOORTAAN AL JE REIZEN!
+        // ==========================================
+        const alleReizen = [
+            {
+                titel: "West-Amerika (2023)",
+                mapnaam: "amerika",
+                icoon: "🇺🇸",
+                beschrijving: "Een onvergetelijke rondreis door het westen van de Verenigde Staten.",
+                afbeelding: "../reizen/amerika/usaflag.png"
+            },
+            {
+                titel: "Malta (2026)",
+                mapnaam: "malta",
+                icoon: "🇲🇹",
+                beschrijving: "Mijn reis naar de Middellandse Zee.",
+                afbeelding: "../reizen/malta/maltavlag.png"
+            }
+        ];
+
+        // Dit script vult automatisch de linker balk én de hoofdpagina-tegels
+        document.addEventListener("DOMContentLoaded", function() {
+            const sidebarContainer = document.getElementById("sidebar-reizen-container");
+            const gridContainer = document.getElementById("reis-grid");
+
+            let sidebarHtml = "";
+            let gridHtml = "";
+
+            alleReizen.forEach(reis => {
+                // 1. Bouw het linkje voor de linker balk (wijst nu direct naar index.html in de map)
+                sidebarHtml += `<a href="${reis.mapnaam}/index.html" class="sidebar-sub">${reis.icoon} ${reis.titel}</a>`;
+
+                // 2. Bouw de tegel voor de hoofdpagina (wijst nu direct naar index.html in de map)
+                gridHtml += `
+                    <a href="${reis.mapnaam}/index.html" class="reis-tegel">
+                        <img src="${reis.afbeelding}" alt="Vlag of foto van ${reis.titel}">
+                        <div class="reis-tegel-tekst">
+                            <h2>${reis.titel}</h2>
+                            <p>${reis.beschrijving}</p>
+                        </div>
+                    </a>
+                `;
+            });
+
+            sidebarContainer.innerHTML = sidebarHtml;
+            gridContainer.innerHTML = gridHtml;
+        });
+
         function toggleMenu() {
             document.getElementById("mijnMenu").classList.toggle("open");
         }

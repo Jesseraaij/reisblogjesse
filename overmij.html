@@ -42,7 +42,7 @@
             transition: background 0.2s, color 0.2s;
         }
 
-        .sidebar a:hover {
+        .sidebar a:hover, .sidebar a.active {
             background-color: #444;
             color: #fff;
         }
@@ -177,8 +177,9 @@
 
     <div class="sidebar" id="mijnMenu">
         <a href="index.html">🏠 Mijn Socials</a>
-        <a href="overmij.html">👤 Over Mij</a>
-        <a href="reisblog.html">📸 Mijn Reisblog</a>
+        <a href="overmij.html" class="active">👤 Over Mij</a>
+        <!-- Aangepast: deze verwijst nu naar de map 'reizen/' -->
+        <a href="reizen/reisblog.html">🌍 Mijn Reisblog</a>
         
         <div class="divider"></div>
     </div>
