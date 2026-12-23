@@ -110,6 +110,13 @@
             transition: opacity 0.5s ease;
         }
 
+        .hint small {
+            display: block;
+            margin-top: 6px;
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+
         .hint.hidden {
             opacity: 0;
             pointer-events: none;
@@ -421,7 +428,10 @@
     <canvas id="fireworksCanvas"></canvas>
     <div class="glitter-container" id="glitterContainer"></div>
 
-    <div class="hint" id="hintText">✨ Tik op de envelop om je kerstkaart te openen ✨</div>
+    <div class="hint" id="hintText">
+        ✨ Tik op de envelop om je kerstkaart te openen ✨
+        <small>Tip: zet je telefoon van stil voor geluid</small>
+    </div>
 
     <!-- De Envelop -->
     <div class="scene" id="envelopeScene" onclick="openCard()">
@@ -482,18 +492,40 @@
         let audioCtx = null;
         let isSoundOn = false;
         let musicTimeout = null;
+        let audioUnlocked = false;
+        let openTimeouts = [];
 
-        function ensureAudio() {
+        function unlockAudio() {
             if (!audioCtx) {
-                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+                audioCtx = new AudioContextClass();
             }
+
             if (audioCtx.state === 'suspended') {
-                audioCtx.resume();
+                audioCtx.resume().catch(() => {});
+            }
+
+            // Kort stil buffer-geluidje binnen de tik-actie voor iOS/Android
+            if (!audioUnlocked) {
+                try {
+                    const buffer = audioCtx.createBuffer(1, 1, 22050);
+                    const source = audioCtx.createBufferSource();
+                    source.buffer = buffer;
+                    source.connect(audioCtx.destination);
+                    source.start(0);
+                    audioUnlocked = true;
+                } catch (_) {}
             }
         }
 
+        function ensureAudio() {
+            unlockAudio();
+            return Boolean(audioCtx && audioCtx.state !== 'closed');
+        }
+
         function playSwoosh(duration = 0.35, startFreq = 420, endFreq = 1400, volume = 0.2) {
-            ensureAudio();
+            if (!ensureAudio()) return;
             const sampleRate = audioCtx.sampleRate;
             const length = Math.floor(sampleRate * duration);
             const buffer = audioCtx.createBuffer(1, length, sampleRate);
@@ -549,12 +581,11 @@
             osc.stop(now + duration);
         }
 
-        // Vuurwerk: zacht plofje / knal + geknetter
+        // Vuurwerk: zacht plofje / knal
         function playFireworkPop() {
             if (!isSoundOn || !audioCtx) return;
             const now = audioCtx.currentTime;
 
-            // Lage plof
             const duration = 0.35;
             const sampleRate = audioCtx.sampleRate;
             const length = Math.floor(sampleRate * duration);
@@ -614,11 +645,13 @@
             playNote(freq, dur * 1.4);
             const nextIndex = (index + 1) % melody.length;
             const pause = nextIndex === 0 ? 1200 : dur + 40;
-            musicTimeout = setTimeout(() => playMelodyLoop(nextIndex), pause);
+            musicTimeout = setTimeout(() => {
+                if (isSoundOn) playMelodyLoop(nextIndex);
+            }, pause);
         }
 
         function startChristmasMusic() {
-            ensureAudio();
+            if (!ensureAudio()) return;
             stopChristmasMusic(false);
             isSoundOn = true;
             updateMusicButton();
@@ -628,6 +661,7 @@
         function stopChristmasMusic(updateBtn = true) {
             isSoundOn = false;
             clearTimeout(musicTimeout);
+            musicTimeout = null;
             if (updateBtn) updateMusicButton();
         }
 
@@ -708,7 +742,6 @@
         function animateFireworks() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            // Teken pijlen
             for (let i = rockets.length - 1; i >= 0; i--) {
                 const r = rockets[i];
                 r.y += r.vy;
@@ -723,12 +756,11 @@
                 }
             }
 
-            // Teken vonken
             for (let i = particles.length - 1; i >= 0; i--) {
                 const p = particles[i];
                 p.x += p.vx;
                 p.y += p.vy;
-                p.vy += 0.05; // zwaartekracht
+                p.vy += 0.05;
                 p.alpha -= p.decay;
 
                 if (p.alpha <= 0) {
@@ -757,13 +789,14 @@
             if (fireworksActive) return;
             fireworksActive = true;
             launchRocket();
-            setTimeout(launchRocket, 350);
+            openTimeouts.push(setTimeout(launchRocket, 350));
             if (!animFrameId) animateFireworks();
         }
 
         function stopFireworks() {
             fireworksActive = false;
             clearTimeout(fireworkTimer);
+            fireworkTimer = null;
             rockets = [];
             particles = [];
         }
@@ -795,41 +828,49 @@
             }
         }
 
+        function clearOpenTimeouts() {
+            openTimeouts.forEach(id => clearTimeout(id));
+            openTimeouts = [];
+        }
+
         let isOpening = false;
 
         function openCard() {
             if (isOpening) return;
             isOpening = true;
+            clearOpenTimeouts();
+
+            // Direct ontgrendelen op de tik-actie voor iOS/Android
+            unlockAudio();
+            isSoundOn = true;
+            updateMusicButton();
 
             const scene = document.getElementById('envelopeScene');
             const hint = document.getElementById('hintText');
             const modal = document.getElementById('cardModal');
 
-            // Swoosh bij openklappen van de envelop
             playSwoosh(0.38, 360, 1300, 0.22);
 
             hint.classList.add('hidden');
             scene.classList.add('is-open');
 
-            // Tweede swoosh wanneer de kaart omhoog schuift
-            setTimeout(() => {
+            openTimeouts.push(setTimeout(() => {
                 playSwoosh(0.45, 500, 1750, 0.20);
-            }, 420);
+            }, 420));
 
-            // Kaart tonen, glitters, kerstdeuntje en vuurwerk starten
-            setTimeout(() => {
+            openTimeouts.push(setTimeout(() => {
                 scene.classList.add('fade-out');
                 modal.classList.add('visible');
                 spawnGlitters(65);
                 startChristmasMusic();
 
-                setTimeout(() => {
+                openTimeouts.push(setTimeout(() => {
                     playSwoosh(0.5, 1400, 420, 0.20);
                     modal.classList.add('unfolded');
                     spawnGlitters(45);
                     startFireworks();
-                }, 450);
-            }, 1250);
+                }, 450));
+            }, 1250));
         }
 
         function resetCard() {
@@ -837,16 +878,17 @@
             const hint = document.getElementById('hintText');
             const modal = document.getElementById('cardModal');
 
+            clearOpenTimeouts();
             stopChristmasMusic(true);
             stopFireworks();
             modal.classList.remove('unfolded');
 
-            setTimeout(() => {
+            openTimeouts.push(setTimeout(() => {
                 modal.classList.remove('visible');
                 scene.classList.remove('fade-out', 'is-open');
                 hint.classList.remove('hidden');
                 isOpening = false;
-            }, 400);
+            }, 400));
         }
     </script>
 
