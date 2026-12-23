@@ -28,6 +28,16 @@
             padding: 20px;
         }
 
+        /* --- VUURWERK CANVAS (achter de kaart) --- */
+        #fireworksCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+
         /* --- SNEEUWVLOKKEN --- */
         .snow-container {
             position: fixed;
@@ -48,6 +58,42 @@
         @keyframes fall {
             to {
                 transform: translateY(105vh) rotate(360deg);
+            }
+        }
+
+        /* --- GLITTERS --- */
+        .glitter-container {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 25;
+        }
+
+        .glitter {
+            position: absolute;
+            width: var(--size, 8px);
+            height: var(--size, 8px);
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffffff 0%, #ffe680 45%, #d4af37 100%);
+            box-shadow: 0 0 10px rgba(255, 223, 120, 0.95);
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0);
+            animation: glitterPop var(--duration, 1.4s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes glitterPop {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.2) rotate(0deg);
+            }
+            20% {
+                opacity: 1;
+                transform: translate(calc(-50% + var(--tx) * 0.25), calc(-50% + var(--ty) * 0.25)) scale(1.25) rotate(90deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty) + 70px)) scale(0.1) rotate(300deg);
             }
         }
 
@@ -99,7 +145,6 @@
             transition: transform 0.7s ease, opacity 0.7s ease;
         }
 
-        /* Achterkant / binnenkant */
         .envelope-back {
             position: absolute;
             inset: 0;
@@ -108,7 +153,6 @@
             z-index: 1;
         }
 
-        /* Voorste driehoeken (links, rechts, onder) */
         .envelope-front {
             position: absolute;
             inset: 0;
@@ -128,7 +172,6 @@
             border-top: 95px solid transparent;
         }
 
-        /* Bovenste flap */
         .envelope-flap {
             position: absolute;
             top: 0;
@@ -144,7 +187,6 @@
             filter: drop-shadow(0 4px 6px rgba(0,0,0,0.25));
         }
 
-        /* Gouden lakzegel */
         .wax-seal {
             position: absolute;
             top: 86px;
@@ -163,7 +205,6 @@
             transition: opacity 0.35s ease, transform 0.35s ease;
         }
 
-        /* Kaartje dat eerst verstopt in de envelop zit */
         .envelope-card-preview {
             position: absolute;
             left: 15px;
@@ -188,7 +229,6 @@
             font-size: 1.7rem;
         }
 
-        /* --- ENVELOP OPEN STATUS --- */
         .scene.is-open .wax-seal {
             opacity: 0;
             transform: translateX(-50%) scale(0.5);
@@ -230,7 +270,6 @@
             pointer-events: auto;
         }
 
-        /* 3D Vouwkaart container */
         .book-wrapper {
             perspective: 1800px;
             width: 100%;
@@ -252,7 +291,6 @@
             transform: scale(1) translateY(0);
         }
 
-        /* De binnenkant van de kaart */
         .card-inside {
             position: absolute;
             inset: 0;
@@ -303,7 +341,6 @@
             color: #1f4d3a;
         }
 
-        /* De voorkant die openklapt */
         .card-cover {
             position: absolute;
             inset: 0;
@@ -339,9 +376,15 @@
             transform: rotateY(-170deg);
         }
 
-        /* Knop om opnieuw af te spelen */
-        .replay-btn {
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
             margin-top: 24px;
+        }
+
+        .replay-btn {
             padding: 10px 22px;
             background: rgba(255, 255, 255, 0.12);
             color: #f6e2a5;
@@ -375,6 +418,8 @@
 <body>
 
     <div class="snow-container" id="snowContainer"></div>
+    <canvas id="fireworksCanvas"></canvas>
+    <div class="glitter-container" id="glitterContainer"></div>
 
     <div class="hint" id="hintText">✨ Tik op de envelop om je kerstkaart te openen ✨</div>
 
@@ -396,7 +441,6 @@
     <div class="card-modal" id="cardModal">
         <div class="book-wrapper">
             <div class="card-book">
-                <!-- Binnenkant -->
                 <div class="card-inside">
                     <div class="ornament">🎄✨</div>
                     <h1>Fijne feestdagen<br>en een gelukkig 2027!</h1>
@@ -405,7 +449,6 @@
                     <div class="signature">— Jesse</div>
                 </div>
 
-                <!-- Voorkant (klapt open) -->
                 <div class="card-cover">
                     <div class="cover-icon">🎁</div>
                     <h2>Voor jou</h2>
@@ -413,7 +456,10 @@
             </div>
         </div>
 
-        <button class="replay-btn" onclick="resetCard()">↺ Envelop opnieuw openen</button>
+        <div class="controls">
+            <button class="replay-btn" onclick="resetCard()">↺ Envelop opnieuw openen</button>
+            <button class="replay-btn" id="musicBtn" onclick="toggleMusic()">🔊 Geluid aan</button>
+        </div>
     </div>
 
     <script>
@@ -432,6 +478,323 @@
             snowContainer.appendChild(flake);
         }
 
+        // --- AUDIO (SWOOSH + KERSTDEUNTJE + VUURWERK) ---
+        let audioCtx = null;
+        let isSoundOn = false;
+        let musicTimeout = null;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSwoosh(duration = 0.35, startFreq = 420, endFreq = 1400, volume = 0.2) {
+            ensureAudio();
+            const sampleRate = audioCtx.sampleRate;
+            const length = Math.floor(sampleRate * duration);
+            const buffer = audioCtx.createBuffer(1, length, sampleRate);
+            const data = buffer.getChannelData(0);
+
+            for (let i = 0; i < length; i++) {
+                const env = Math.sin((i / length) * Math.PI);
+                data[i] = (Math.random() * 2 - 1) * env;
+            }
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.Q.setValueAtTime(1.6, audioCtx.currentTime);
+            filter.frequency.setValueAtTime(startFreq, audioCtx.currentTime);
+            filter.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(volume, audioCtx.currentTime + duration * 0.25);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            noise.start();
+            noise.stop(audioCtx.currentTime + duration);
+        }
+
+        // Vuurwerk: omhoog gaand fluitje
+        function playFireworkWhistle(duration = 0.55) {
+            if (!isSoundOn || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'sine';
+            const startF = 550 + Math.random() * 250;
+            const endF = 1600 + Math.random() * 500;
+            osc.frequency.setValueAtTime(startF, now);
+            osc.frequency.exponentialRampToValueAtTime(endF, now + duration);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.045, now + 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+        }
+
+        // Vuurwerk: zacht plofje / knal + geknetter
+        function playFireworkPop() {
+            if (!isSoundOn || !audioCtx) return;
+            const now = audioCtx.currentTime;
+
+            // Lage plof
+            const duration = 0.35;
+            const sampleRate = audioCtx.sampleRate;
+            const length = Math.floor(sampleRate * duration);
+            const buffer = audioCtx.createBuffer(1, length, sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < length; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.5);
+            }
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(900 + Math.random() * 500, now);
+            filter.frequency.exponentialRampToValueAtTime(160, now + duration);
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            noise.start(now);
+            noise.stop(now + duration);
+        }
+
+        // Rechtenvrije melodie: "We Wish You a Merry Christmas"
+        const melody = [
+            [261.63, 300], [349.23, 300], [349.23, 150], [392.00, 150], [349.23, 150], [329.63, 150],
+            [293.66, 300], [293.66, 300], [293.66, 300], [392.00, 300], [392.00, 150], [440.00, 150],
+            [392.00, 150], [349.23, 150], [329.63, 300], [261.63, 300], [261.63, 300], [440.00, 300],
+            [440.00, 150], [466.16, 150], [440.00, 150], [392.00, 150], [349.23, 300], [293.66, 300],
+            [261.63, 150], [261.63, 150], [293.66, 300], [392.00, 300], [329.63, 300], [349.23, 600]
+        ];
+
+        function playNote(freq, duration) {
+            if (!audioCtx || !isSoundOn) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+            gain.gain.setValueAtTime(0.16, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration / 1000);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration / 1000);
+        }
+
+        function playMelodyLoop(index = 0) {
+            if (!isSoundOn) return;
+            const [freq, dur] = melody[index];
+            playNote(freq, dur * 1.4);
+            const nextIndex = (index + 1) % melody.length;
+            const pause = nextIndex === 0 ? 1200 : dur + 40;
+            musicTimeout = setTimeout(() => playMelodyLoop(nextIndex), pause);
+        }
+
+        function startChristmasMusic() {
+            ensureAudio();
+            stopChristmasMusic(false);
+            isSoundOn = true;
+            updateMusicButton();
+            playMelodyLoop(0);
+        }
+
+        function stopChristmasMusic(updateBtn = true) {
+            isSoundOn = false;
+            clearTimeout(musicTimeout);
+            if (updateBtn) updateMusicButton();
+        }
+
+        function updateMusicButton() {
+            const btn = document.getElementById('musicBtn');
+            if (btn) btn.textContent = isSoundOn ? '🔊 Geluid aan' : '🔇 Geluid uit';
+        }
+
+        function toggleMusic() {
+            if (isSoundOn) {
+                stopChristmasMusic(true);
+            } else {
+                startChristmasMusic();
+            }
+        }
+
+        // --- VUURWERK ANIMATIE (Canvas) ---
+        const canvas = document.getElementById('fireworksCanvas');
+        const ctx = canvas.getContext('2d');
+        let rockets = [];
+        let particles = [];
+        let fireworksActive = false;
+        let fireworkTimer = null;
+        let animFrameId = null;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const fireworkColors = [
+            '#ffd700', '#ff6b6b', '#4ecdc4', '#ffe66d',
+            '#ff9f1c', '#f7b267', '#a8dadc', '#ffffff'
+        ];
+
+        function launchRocket() {
+            if (!fireworksActive) return;
+            const startX = canvas.width * (0.12 + Math.random() * 0.76);
+            const targetY = canvas.height * (0.12 + Math.random() * 0.36);
+            const speed = 7 + Math.random() * 3;
+            const color = fireworkColors[Math.floor(Math.random() * fireworkColors.length)];
+
+            rockets.push({
+                x: startX,
+                y: canvas.height + 10,
+                vy: -speed,
+                targetY,
+                color
+            });
+
+            playFireworkWhistle(0.45 + Math.random() * 0.25);
+
+            const nextDelay = 650 + Math.random() * 900;
+            fireworkTimer = setTimeout(launchRocket, nextDelay);
+        }
+
+        function createExplosion(x, y, color) {
+            playFireworkPop();
+            const count = 42 + Math.floor(Math.random() * 24);
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
+                const speed = 1.5 + Math.random() * 4.2;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    alpha: 1,
+                    decay: 0.014 + Math.random() * 0.015,
+                    color,
+                    size: 1.8 + Math.random() * 2
+                });
+            }
+        }
+
+        function animateFireworks() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Teken pijlen
+            for (let i = rockets.length - 1; i >= 0; i--) {
+                const r = rockets[i];
+                r.y += r.vy;
+                ctx.beginPath();
+                ctx.arc(r.x, r.y, 2.5, 0, Math.PI * 2);
+                ctx.fillStyle = r.color;
+                ctx.fill();
+
+                if (r.y <= r.targetY) {
+                    createExplosion(r.x, r.y, r.color);
+                    rockets.splice(i, 1);
+                }
+            }
+
+            // Teken vonken
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.05; // zwaartekracht
+                p.alpha -= p.decay;
+
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+                ctx.restore();
+            }
+
+            if (fireworksActive || rockets.length > 0 || particles.length > 0) {
+                animFrameId = requestAnimationFrame(animateFireworks);
+            } else {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                animFrameId = null;
+            }
+        }
+
+        function startFireworks() {
+            if (fireworksActive) return;
+            fireworksActive = true;
+            launchRocket();
+            setTimeout(launchRocket, 350);
+            if (!animFrameId) animateFireworks();
+        }
+
+        function stopFireworks() {
+            fireworksActive = false;
+            clearTimeout(fireworkTimer);
+            rockets = [];
+            particles = [];
+        }
+
+        // --- GLITTER BURST ---
+        function spawnGlitters(count = 55) {
+            const container = document.getElementById('glitterContainer');
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+
+            for (let i = 0; i < count; i++) {
+                const sparkle = document.createElement('div');
+                sparkle.className = 'glitter';
+
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 90 + Math.random() * 240;
+                const tx = Math.cos(angle) * distance;
+                const ty = Math.sin(angle) * distance - 40;
+
+                sparkle.style.left = (centerX + (Math.random() - 0.5) * 90) + 'px';
+                sparkle.style.top = (centerY + (Math.random() - 0.5) * 90) + 'px';
+                sparkle.style.setProperty('--tx', tx + 'px');
+                sparkle.style.setProperty('--ty', ty + 'px');
+                sparkle.style.setProperty('--size', (Math.random() * 7 + 5) + 'px');
+                sparkle.style.setProperty('--duration', (Math.random() * 0.7 + 1.1) + 's');
+
+                container.appendChild(sparkle);
+                setTimeout(() => sparkle.remove(), 2100);
+            }
+        }
+
         let isOpening = false;
 
         function openCard() {
@@ -442,17 +805,29 @@
             const hint = document.getElementById('hintText');
             const modal = document.getElementById('cardModal');
 
+            // Swoosh bij openklappen van de envelop
+            playSwoosh(0.38, 360, 1300, 0.22);
+
             hint.classList.add('hidden');
             scene.classList.add('is-open');
 
-            // Nadat de kaart uit de envelop schuift, laat de envelop vervagen en toon de kaart
+            // Tweede swoosh wanneer de kaart omhoog schuift
+            setTimeout(() => {
+                playSwoosh(0.45, 500, 1750, 0.20);
+            }, 420);
+
+            // Kaart tonen, glitters, kerstdeuntje en vuurwerk starten
             setTimeout(() => {
                 scene.classList.add('fade-out');
                 modal.classList.add('visible');
+                spawnGlitters(65);
+                startChristmasMusic();
 
-                // Klap de voorkant van de kerstkaart open
                 setTimeout(() => {
+                    playSwoosh(0.5, 1400, 420, 0.20);
                     modal.classList.add('unfolded');
+                    spawnGlitters(45);
+                    startFireworks();
                 }, 450);
             }, 1250);
         }
@@ -462,7 +837,10 @@
             const hint = document.getElementById('hintText');
             const modal = document.getElementById('cardModal');
 
+            stopChristmasMusic(true);
+            stopFireworks();
             modal.classList.remove('unfolded');
+
             setTimeout(() => {
                 modal.classList.remove('visible');
                 scene.classList.remove('fade-out', 'is-open');
