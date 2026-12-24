@@ -297,7 +297,7 @@
             perspective: 1800px;
             width: 100%;
             max-width: 340px;
-            height: 440px;
+            height: 455px;
             position: relative;
         }
 
@@ -321,7 +321,7 @@
             border-radius: 12px;
             border: 3px solid #d4af37;
             box-shadow: 0 22px 50px rgba(0,0,0,0.6), inset 0 0 0 8px rgba(139, 30, 36, 0.08);
-            padding: 36px 26px;
+            padding: 26px 24px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -331,36 +331,42 @@
             backface-visibility: hidden;
         }
 
-        .card-inside .ornament {
-            font-size: 2.2rem;
+        .card-photo {
+            width: 150px;
+            aspect-ratio: 3 / 4;
+            border-radius: 12px;
+            object-fit: cover;
+            object-position: center top;
+            border: 2px solid #d4af37;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
             margin-bottom: 12px;
         }
 
         .card-inside h1 {
             font-family: 'Great Vibes', cursive;
-            font-size: 2.55rem;
-            line-height: 1.2;
+            font-size: 2.2rem;
+            line-height: 1.18;
             color: #8b1e24;
-            margin-bottom: 18px;
+            margin-bottom: 12px;
         }
 
         .card-inside .divider-line {
             width: 80px;
             height: 2px;
             background: linear-gradient(90deg, transparent, #d4af37, transparent);
-            margin-bottom: 18px;
+            margin-bottom: 12px;
         }
 
         .card-inside p {
-            font-size: 1.05rem;
-            line-height: 1.6;
+            font-size: 0.98rem;
+            line-height: 1.55;
             color: #4a3a3a;
-            margin-bottom: 24px;
+            margin-bottom: 16px;
         }
 
         .card-inside .signature {
             font-family: 'Great Vibes', cursive;
-            font-size: 2rem;
+            font-size: 1.9rem;
             color: #1f4d3a;
         }
 
@@ -430,10 +436,16 @@
                 transform: scale(0.9);
             }
             .book-wrapper {
-                height: 410px;
+                height: 425px;
+            }
+            .card-photo {
+                width: 78px;
             }
             .card-inside h1 {
-                font-size: 2.2rem;
+                font-size: 1.95rem;
+            }
+            .card-inside p {
+                font-size: 0.92rem;
             }
         }
     </style>
@@ -468,16 +480,16 @@
         <div class="book-wrapper">
             <div class="card-book">
                 <div class="card-inside">
-                    <div class="ornament">🎄✨</div>
+                    <img src="jesse.png" alt="Jesse" class="card-photo">
                     <h1>Fijne feestdagen<br>en een gelukkig 2027!</h1>
                     <div class="divider-line"></div>
-                    <p>Ik wens je hele warme, gezellige dagen en een mooi, gezond en succesvol nieuw jaar toe.</p>
-                    <div class="signature">— Jesse</div>
+                    <p>Ik wens je hele fijne kerstdagen toe en een sprankelende jaarwisseling!</p>
+                    <div class="signature">Liefs, Jesse</div>
                 </div>
 
                 <div class="card-cover">
                     <div class="cover-icon">🎁</div>
-                    <h2>Voor jou</h2>
+                    <h2>Een kerstkaartje, voor jou</h2>
                 </div>
             </div>
         </div>
